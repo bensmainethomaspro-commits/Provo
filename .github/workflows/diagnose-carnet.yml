@@ -26,3 +26,39 @@ jobs:
           node-version: '22'
       - name: Couverture des sources libres sur les lieux d'un vrai carnet
         run: node scripts/diag-carnet.mjs
+
+  # Coller un carnet épuise-t-il Google ? (audit A-098) Une passe par
+  # exécuteur, l'une après l'autre : la passe « serveur » ne doit pas fausser
+  # la passe « app », les deux frappent à la même fonction.
+  # À la demande seulement : une soixantaine d'appels à la fonction EN LIGNE. Au
+  # troisième banc de suite, le 27 décembre 2026, elle n'obtenait plus un point.
+  cadence:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        passe: [app, serveur]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Trente lieux d'affilée, passe ${{ matrix.passe }}
+        run: node scripts/diag-cadence-carnet.mjs ${{ matrix.passe }}
+
+  cadence-google:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: La demande de pointGoogle, sans pause
+        env:
+          DENO_NO_PACKAGE_JSON: "1"
+        run: deno run --allow-net scripts/diag-cadence-carnet.mjs google
