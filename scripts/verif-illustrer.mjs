@@ -146,6 +146,7 @@ v('rien à dire : rien', deuxPhrases('') === '' && deuxPhrases(null) === '');
 
 console.log('\n8 · Le fichier d’une image de Wikimedia');
 v('vignette', fichierDe('https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Basilica_di_San_Marco.jpg/600px-Basilica_di_San_Marco.jpg') === 'Basilica di San Marco.jpg');
+v('vignette du nouvel hôte', fichierDe('https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Basilica_di_San_Marco.jpg/960px-Basilica_di_San_Marco.jpg?utm_source=x') === 'Basilica di San Marco.jpg');
 v('original, avec accents', fichierDe('https://upload.wikimedia.org/wikipedia/commons/c/cd/Th%C3%A9%C3%A2tre.jpg') === 'Théâtre.jpg');
 v('une autre adresse', fichierDe('https://exemple.fr/x.jpg') === '' && fichierDe('') === '');
 

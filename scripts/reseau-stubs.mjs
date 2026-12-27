@@ -332,13 +332,28 @@ export async function brancherReseau(page, base, plan = {}) {
     });
   }
 
-  // Les images de Wikimedia : un carré uni suffit, il s'agit de vérifier que
-  // la fiche l'affiche, pas ce qu'elle montre.
-  await page.route('**/upload.wikimedia.org/**', (route) => {
+  // Les images de Wikimedia : un aplat suffit, il s'agit de vérifier que la
+  // fiche l'affiche, pas ce qu'elle montre. Il a la largeur demandée, et chaque
+  // largeur se compte à part : c'est ainsi qu'on voit une liste redemander des
+  // photos pleine taille (audit A-099).
+  //
+  // Posé sur la page ET sur le contexte : une fois le service worker aux
+  // commandes, c'est lui qui demande la photo, et `page.route` ne le voit pas.
+  // Le contexte ne le voit que si PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS
+  // est posée (parcours.mjs s'en charge) ; sans elle, la demande partirait sur
+  // le vrai Internet au milieu d'un test.
+  const image = (route) => {
+    const l = Number(route.request().url().match(/\/(\d+)px-/)?.[1]) || 1200;
+    if (plan.image === 'coupe') { compter('imageCoupee'); return route.abort('failed'); }
     compter('image');
-    return route.fulfill({ status: 200, contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="90" height="60"><rect width="90" height="60" fill="#8B5E3C"/></svg>' });
-  });
+    compter(`image${l}`);
+    return route.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' },
+      body: `<svg xmlns="http://www.w3.org/2000/svg" width="${l}" height="${Math.round(l * 2 / 3)}"><rect width="100%" height="100%" fill="#8B5E3C"/></svg>` });
+  };
+  for (const hote of ['upload', 'thumb']) {
+    await page.route(`**/${hote}.wikimedia.org/**`, image);
+    await page.context().route(`**/${hote}.wikimedia.org/**`, image);
+  }
 
   // Les fonctions Edge passent toutes par le même hôte : on les distingue au
   // chemin, sinon un plan de panne sur l'une couperait l'autre.
