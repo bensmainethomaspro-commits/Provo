@@ -106,7 +106,7 @@ export function resteAIllustrer(a, maintenant = Date.now()) {
 
 /** Le nom du fichier dans une adresse d'image de Wikimedia, ou ''. */
 export function fichierDe(adresse) {
-  const m = /upload\.wikimedia\.org\/wikipedia\/[^/]+\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^/?#]+)/i.exec(String(adresse || ''));
+  const m = /(?:upload|thumb)\.wikimedia\.org\/wikipedia\/[^/]+\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^/?#]+)/i.exec(String(adresse || ''));
   if (!m) return '';
   try { return decodeURIComponent(m[1]).replace(/_/g, ' '); } catch { return ''; }
 }
