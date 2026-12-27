@@ -27,6 +27,10 @@ import { fileURLToPath } from 'node:url';
 import { trip as TRIP, settings as SETTINGS } from './ui-fixture.mjs';
 import { brancherReseau } from './reseau-stubs.mjs';
 
+// Les demandes du service worker passent aussi par les services rejoués, pas
+// par le vrai Internet (voir les images de Wikimedia dans reseau-stubs.mjs).
+process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
+
 // Un ticket de restaurant lisible, avec les pièges d'un vrai : un sous-total et
 // une TVA du même ordre que le total, et le total annoncé (« TOTAL TTC 48,40 »)
 // qui doit l'emporter sur les deux. Image fixe et non photo réelle, pour que le
@@ -2210,6 +2214,60 @@ const PARCOURS = [
       const img = await t.p.locator('.activity-card--page .activity-card__photo').first()
         .evaluate(el => ({ l: el.naturalWidth, h: el.getBoundingClientRect().height })).catch(() => null);
       t.verifier('la photo est affichée, en grand', img?.l > 0 && img.h >= 200, JSON.stringify(img));
+    } },
+
+  { groupe: 'Réseau', nom: 'La Réserve ne charge que de petites photos, et les garde hors ligne',
+    depart: { ...TRIP, reserve: Array.from({ length: 30 }, (_, i) => ({
+      id: `ph${i}`, title: `Idée illustrée ${i + 1}`, category: 'visite', status: 'todo',
+      durationHours: 1, durationMinutes: 0, address: `Place ${i}, Vienne`, travelerIds: [],
+      description: 'Un lieu de Vienne.', photoCredit: 'Auteur · CC BY-SA 4.0 · Wikimedia Commons',
+      photoUrl: `https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Lieu_${i}.jpg/960px-Lieu_${i}.jpg`,
+    })) },
+    reseau: { image: 'ok' },
+    intention: "Parcourir ses idées sur la donnée mobile d'un séjour sans télécharger trente "
+      + "photos pleine taille, et les revoir dans le métro (audit A-099).",
+    async faire(t) {
+      const PHOTOS = '.reserve-card .activity-card__photo';
+      const largeurs = () => t.p.locator(PHOTOS).evaluateAll(els => els.map(e => e.naturalWidth).filter(Boolean));
+      // Le service worker doit être aux commandes : c'est lui qui garde les photos.
+      const pilote = await t.p.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 10000 })
+        .then(() => true, () => false);
+      t.verifier('le service worker est aux commandes', pilote);
+      await t.ouvrirVoyage();
+      await t.onglet(/Réserve/i);
+      await t.p.waitForTimeout(1200);
+      let a = t.appels();
+      const vues = await largeurs();
+      t.verifier('les vignettes sont affichées', vues.length > 0, `${vues.length} affichées`);
+      t.verifier('à la petite taille', vues.every(l => l === 250), JSON.stringify([...new Set(vues)]));
+      t.verifier('aucune photo pleine taille demandée par la liste', !a.image960, JSON.stringify(a));
+      t.verifier('celles du bas de la liste attendent', (a.image250 || 0) < 30, `${a.image250 || 0} sur 30`);
+
+      const premiere = t.p.locator('.reserve-card').first();
+      await premiere.locator('.activity-card__title').click();
+      await t.p.waitForTimeout(900);
+      a = t.appels();
+      t.verifier('ouverte, la fiche demande la sienne en grand, une seule', a.image960 === 1, JSON.stringify(a));
+      t.verifier('et la montre', (await premiere.locator('.activity-card__photo').evaluate(e => e.naturalWidth)) === 960);
+
+      // Plus de réseau : ce qu'on a vu reste, et une fiche dont on n'a que la
+      // petite photo s'ouvre avec elle plutôt que sans rien.
+      const avant = t.appels().image;
+      this.reseau.image = 'coupe';
+      await t.p.reload({ waitUntil: 'domcontentloaded' });
+      await t.p.waitForTimeout(1500);
+      if (await t.combien('.trip-card')) await t.ouvrirVoyage();
+      await t.onglet(/Réserve/i);
+      await t.p.waitForTimeout(1200);
+      const horsLigne = await largeurs();
+      t.verifier('hors ligne, les vignettes déjà vues sont là', horsLigne.length >= Math.min(5, vues.length)
+        && horsLigne.every(l => l === 250), `${horsLigne.length} affichées`);
+      t.verifier('sans rien redemander', t.appels().image === avant);
+      const deuxieme = t.p.locator('.reserve-card').nth(1);
+      await deuxieme.locator('.activity-card__title').click();
+      await t.p.waitForTimeout(900);
+      const repli = await deuxieme.locator('.activity-card__photo').evaluate(e => e.naturalWidth).catch(() => 0);
+      t.verifier('une fiche jamais ouverte montre sa petite photo', repli === 250, `${repli} px`);
     } },
 
   { groupe: 'Réseau', nom: "Compléter sans rien trouver ne redemandera pas", depart: 'voyage',

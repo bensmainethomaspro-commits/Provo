@@ -15,6 +15,10 @@ const VERSION_OCR = 'dev';
 
 const CACHE = `provo-app-${VERSION}`;
 const TILE_CACHE = 'provo-tiles-v1';
+// Les photos des fiches (Wikimedia) : elles survivent aux déploiements, comme
+// les tuiles, et le plafond évite qu'elles s'empilent sans fin.
+const PHOTO_CACHE = 'provo-photos-v1';
+const PHOTOS_MAX = 400;
 // Le moteur OCR (4,5 Mo) a son cache à lui, nommé d'après sa version : il ne
 // se retélécharge que quand tesseract.js change, pas à chaque déploiement.
 const OCR_CACHE = `provo-ocr-${VERSION_OCR}`;
@@ -44,7 +48,7 @@ self.addEventListener('activate', (e) => {
         // `keys()` rend les caches dans leur ordre de création : les deux
         // derniers caches de l'app sont la version courante et la précédente.
         const apps = keys.filter(EST_CACHE_APP);
-        const garder = new Set([...apps.slice(-2), CACHE, TILE_CACHE, OCR_CACHE]);
+        const garder = new Set([...apps.slice(-2), CACHE, TILE_CACHE, PHOTO_CACHE, OCR_CACHE]);
         return Promise.all(keys.filter((k) => !garder.has(k)).map((k) => caches.delete(k)));
       })
       .then(() => self.clients.claim())
@@ -60,6 +64,35 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('message', (e) => {
   if (e.data?.type === 'SKIP_WAITING') self.skipWaiting();
 });
+
+async function photo(e) {
+  const cache = await caches.open(PHOTO_CACHE).catch(() => null);
+  const gardee = await cache?.match(e.request.url).catch(() => null);
+  if (gardee) return gardee;
+  let res;
+  try {
+    // Redemandée en CORS (Wikimedia l'autorise à tous) : la réponse d'une
+    // balise <img> est opaque, on ne peut ni savoir si elle a réussi
+    // (`ok` y vaut toujours faux) ni la garder sans que le navigateur la
+    // compte pour plusieurs Mo.
+    res = await fetch(e.request.url, { mode: 'cors', credentials: 'omit' });
+  } catch {
+    // CORS refusé : l'afficher quand même, sans la garder. Hors ligne, cette
+    // demande échoue aussi, et la fiche se rabat sur l'autre taille.
+    return fetch(e.request);
+  }
+  if (cache && res.ok) {
+    const copie = res.clone();
+    e.waitUntil((async () => {
+      await cache.put(e.request.url, copie);
+      // `keys()` rend les entrées dans leur ordre d'arrivée : les plus
+      // anciennes partent les premières.
+      const cles = await cache.keys();
+      await Promise.all(cles.slice(0, Math.max(0, cles.length - PHOTOS_MAX)).map((k) => cache.delete(k)));
+    })().catch(() => {}));
+  }
+  return res;
+}
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
@@ -80,6 +113,13 @@ self.addEventListener('fetch', (e) => {
         }
       })
     );
+    return;
+  }
+
+  // Les photos des fiches : cache d'abord. L'adresse porte le fichier et sa
+  // largeur, une copie gardée reste la bonne photo.
+  if (url.hostname === 'upload.wikimedia.org') {
+    e.respondWith(photo(e));
     return;
   }
 

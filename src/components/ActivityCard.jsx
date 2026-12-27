@@ -6,6 +6,7 @@ import { getCategoryMeta, formatDuration, formatPrice, STATUS_CONFIG, getDayLabe
 import { vibrate } from '../hooks/useSettings';
 import ConfirmDialog from './ConfirmDialog';
 import ImagePiece from './ImagePiece';
+import PhotoFiche from './PhotoFiche';
 import { ouvrirPiece, messagePiece } from '../utils/pieces';
 import { pageDeFiche } from '../utils/pageFiche';
 
@@ -173,12 +174,7 @@ function ActivityCard({
           onClick={handleTap}
         >
           {activity.photoUrl && (
-            <ImagePiece
-              valeur={activity.photoUrl}
-              className="activity-card__photo"
-              alt=""
-              onError={e => { e.currentTarget.style.display = 'none'; }}
-            />
+            <PhotoFiche valeur={activity.photoUrl} grande={isExpandedOrPast} />
           )}
 
           {compareMode && (
