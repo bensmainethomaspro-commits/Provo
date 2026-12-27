@@ -7,7 +7,7 @@ import { vibrate } from '../hooks/useSettings';
 import ConfirmDialog from './ConfirmDialog';
 import ImagePiece from './ImagePiece';
 import { ouvrirPiece, messagePiece } from '../utils/pieces';
-import { pageDeFiche } from '../utils/pageFiche';
+import { creditPhoto, pageDeFiche } from '../utils/pageFiche';
 
 function ActivityCard({
   activity, context, isLastDay, slot, isPastTrip,
@@ -145,6 +145,8 @@ function ActivityCard({
   const lue = expanded && !showPolaroid
     ? pageDeFiche(activity, { libelle: meta.label, prix: (n) => formatPrice(n), quartier })
     : null;
+  // Suit la photo, pas la page : le polaroid n'a pas de page, mais il a la photo.
+  const credit = creditPhoto(activity);
 
   return (
     <>
@@ -360,11 +362,11 @@ function ActivityCard({
               </div>
               {/* Une photo libre se crédite : son auteur et sa licence, avec le
                   lien vers la page de l'image quand on l'a. */}
-              {lue?.credit && (
+              {credit && (
                 <p className="fiche-page__credit">
                   Photo : {activity.photoPage
-                    ? <a href={activity.photoPage} target="_blank" rel="noopener noreferrer">{lue.credit}</a>
-                    : lue.credit}
+                    ? <a href={activity.photoPage} target="_blank" rel="noopener noreferrer">{credit}</a>
+                    : credit}
                 </p>
               )}
             </div>

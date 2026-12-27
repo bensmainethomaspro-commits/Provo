@@ -303,7 +303,9 @@ html, body, #root { min-height: 100dvh; height: 100%; }
   overflow: visible;
 }
 .activity-card--polaroid:nth-child(even) { transform: rotate(1.2deg); }
-.activity-card--polaroid .activity-card__title { color: #1a1a2e; }
+/* Le polaroid est blanc dans les deux thèmes : le gris du thème sombre s'y perdrait. */
+.activity-card--polaroid .activity-card__title,
+.activity-card--polaroid .fiche-page__credit { color: #1a1a2e; }
 .activity-card--polaroid::after {
   content: "✓ FAIT";
   position: absolute;
