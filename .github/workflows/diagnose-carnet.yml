@@ -9,7 +9,6 @@ on:
     branches: ['claude/**']
     paths:
       - 'scripts/diag-carnet.mjs'
-      - 'scripts/diag-cadence-carnet.mjs'
       - '.github/workflows/diagnose-carnet.yml'
   workflow_dispatch:
 
@@ -31,7 +30,10 @@ jobs:
   # Coller un carnet épuise-t-il Google ? (audit A-098) Une passe par
   # exécuteur, l'une après l'autre : la passe « serveur » ne doit pas fausser
   # la passe « app », les deux frappent à la même fonction.
+  # À la demande seulement : une soixantaine d'appels à la fonction EN LIGNE. Au
+  # troisième banc de suite, le 27 décembre 2026, elle n'obtenait plus un point.
   cadence:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -48,6 +50,7 @@ jobs:
         run: node scripts/diag-cadence-carnet.mjs ${{ matrix.passe }}
 
   cadence-google:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
