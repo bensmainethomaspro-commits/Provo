@@ -1790,6 +1790,41 @@ const PARCOURS = [
         page.slice(0, 160));
     } },
 
+  { groupe: 'Réserve', nom: 'Un carnet collé redemande une fois les fiches restées sans point', depart: 'voyage',
+    reseau: { overpass: { elements: [] } },
+    intention: "Coller un carnet et trouver toutes ses fiches situées, même quand le serveur "
+      + "dormait et a laissé expirer la première demande.",
+    async faire(t) {
+      // Mesuré le 27 décembre 2026 : la fonction qui se réveille perd ses
+      // premières demandes à Google, puis répond aux suivantes (audit A-098).
+      const demandes = [];
+      await t.p.route('**/functions/v1/extract-place', (route) => {
+        const nom = new URL(route.request().postDataJSON().url).searchParams.get('query');
+        demandes.push(nom);
+        const perdue = demandes.length === 1;
+        return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+          body: JSON.stringify(perdue ? { ok: true, result: { title: nom, category: 'visite' } }
+            : { ok: true, result: { title: nom, lat: 48.21, lon: 16.365, address: 'Vienne, Autriche', category: 'visite' } }) });
+      });
+      const noms = ['Zirkelhaus Un', 'Zirkelhaus Deux', 'Zirkelhaus Trois'];
+      const carnet = `# Vienne\n\n## Centre\n\n${noms.map((n, i) => `### ${n}\nAdresse : Beispielgasse ${i + 1}\nPrix : 5 €\n`).join('\n')}`;
+      await t.ouvrirVoyage();
+      await t.onglet(/Réserve/i);
+      await t.p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+      await t.p.evaluate((texte) => navigator.clipboard.writeText(texte), carnet);
+      await t.clic('.reserve-search-coller', { delai: 1200 });
+      await t.clic('.sheet__footer .btn--primary', { texte: /3 en réserve/, delai: 900 });
+      let fiches = [];
+      for (let i = 0; i < 45 && fiches.filter(f => f.lat).length < 3; i++) {
+        await t.p.waitForTimeout(1000);
+        fiches = (await t.voyage()).reserve.filter(a => noms.includes(a.title));
+      }
+      t.verifier('les trois fiches ont leur point', fiches.length === 3 && fiches.every(f => f.lat),
+        JSON.stringify(fiches.map(f => [f.title, f.lat])));
+      t.verifier('la fiche perdue est redemandée après les autres, une seule fois',
+        JSON.stringify(demandes) === JSON.stringify([...noms, noms[0]]), JSON.stringify(demandes));
+    } },
+
   { groupe: 'Réserve', nom: 'Un titre à rallonge ne casse pas la fiche', depart: TITRE_LONG,
     intention: "Un lieu importé porte souvent un nom interminable.",
     async faire(t) {
