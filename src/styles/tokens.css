@@ -20,7 +20,10 @@
    `scripts/verif-jetons.mjs` refuse qu'un jeton racine réapparaisse dans
    `index.css`. */
 
-:root {
+/* Le polaroid d'un voyage passé est blanc dans les deux thèmes : il garde les
+   jetons clairs. Avec ceux du thème sombre, son texte était gris pâle sur
+   blanc (1,17:1 pour l'heure, décembre 2026). */
+.activity-card--polaroid, :root {
   /* ─── Texte ──────────────────────────────────────────────────────────────
      Sept pas, rapport d'environ 1,2. Les six premiers portent le texte ;
      --t-3xl est réservé aux chiffres qui répondent à la question de l'écran

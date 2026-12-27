@@ -29,7 +29,7 @@ const html = lire('index.html');
 // Plafonds au 1er octobre 2026, après la refonte. Avant : 310 couleurs
 // hexadécimales, 369 rgba(), 91 ombres distinctes, 31 dégradés, 68 !important.
 const PLAFONDS = {
-  'couleurs hexadécimales en dur': 210,
+  'couleurs hexadécimales en dur': 209,
   'couleurs rgba() en dur': 189,
   'ombres (box-shadow) distinctes': 59,
   'dégradés': 14,

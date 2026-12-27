@@ -1525,6 +1525,18 @@ const PARCOURS = [
       t.verifier('auteur et licence', dit === 'Photo : Thomas Ledl · CC BY-SA 4.0', dit);
       const lien = await credits.locator('a').first().getAttribute('href').catch(() => null);
       t.verifier('avec le lien vers la page de l’image', /commons\.wikimedia\.org/.test(lien || ''), lien);
+      // Blanc dans les deux thèmes, donc même encre dans les deux.
+      const encres = (theme) => t.p.evaluate((th) => {
+        const avant = document.documentElement.getAttribute('data-theme');
+        document.documentElement.setAttribute('data-theme', th);
+        const c = [...document.querySelectorAll('.activity-card--polaroid :is(.activity-card__title, .time-slot, .activity-card__duration, .activity-card__address, .fiche-page__credit)')]
+          .map(el => getComputedStyle(el).color).join(' ');
+        if (avant) document.documentElement.setAttribute('data-theme', avant);
+        else document.documentElement.removeAttribute('data-theme');
+        return c;
+      }, theme);
+      const [clair, sombre] = [await encres('light'), await encres('dark')];
+      t.verifier('lisible aussi en thème sombre', clair.length > 0 && clair === sombre, `${clair} / ${sombre}`);
     } },
 
   { groupe: 'Menu ⋯', nom: 'Paramètres du voyage', depart: 'voyage',
