@@ -2358,6 +2358,38 @@ const PARCOURS = [
       t.verifier("l'app ne tombe pas", !(await t.visible('.error-screen')));
     } },
 
+  { groupe: 'Réseau', nom: 'Une photo enregistrée à une largeur que Wikimedia refuse s’affiche quand même',
+    depart: { ...TRIP, reserve: [600, 900].map(l => ({
+      id: `l${l}`, title: `Musée en ${l}`, category: 'visite', status: 'todo',
+      durationHours: 1, durationMinutes: 0, address: 'Burgring 5, Vienne', travelerIds: [],
+      photoUrl: `https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Musee_${l}.jpg/${l}px-Musee_${l}.jpg`,
+    })) },
+    intention: "Retrouver la photo d'une fiche ajoutée il y a des mois, alors que Wikimedia ne sert "
+      + "plus la largeur demandée à l'époque.",
+    async faire(t) {
+      // Comme le vrai service : une largeur hors de sa liste est refusée. Sur la
+      // page et sur le contexte, pour le jour où le service worker demande la photo.
+      const refusees = [];
+      const servir = (route) => {
+        const l = Number(route.request().url().match(/\/(\d+)px-/)?.[1]);
+        if (![20, 40, 60, 120, 250, 330, 500, 960, 1280, 1920, 3840].includes(l)) {
+          refusees.push(l);
+          return route.fulfill({ status: 400, contentType: 'text/html', body: 'Use thumbnail steps' });
+        }
+        return route.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' },
+          body: `<svg xmlns="http://www.w3.org/2000/svg" width="${l}" height="${l}"><rect width="100%" height="100%" fill="#8B5E3C"/></svg>` });
+      };
+      await t.p.route('**/upload.wikimedia.org/**', servir);
+      await t.p.context().route('**/upload.wikimedia.org/**', servir);
+      await t.ouvrirVoyage();
+      await t.onglet(/Réserve/i);
+      await t.p.waitForTimeout(900);
+      const vues = await t.p.locator('.reserve-card .activity-card__photo')
+        .evaluateAll(els => els.filter(e => e.naturalWidth > 0 && e.offsetWidth > 0).length);
+      t.verifier('les deux photos sont à l’écran', vues === 2, `${vues} sur 2`);
+      t.verifier('aucune largeur refusée n’est demandée', refusees.length === 0, JSON.stringify(refusees));
+    } },
+
   { groupe: 'Réseau', nom: 'La météo apparaît sur les jours', depart: 'voyage',
     reseau: { meteo: 'ok' },
     intention: "Savoir s'il pleuvra jeudi sans quitter le planning.",
