@@ -294,6 +294,20 @@ const PAS_PARTI = { ...TRIP, startDate: jour(30), endDate: jour(35),
 const TERMINE = { ...TRIP, startDate: jour(-20), endDate: jour(-15),
   days: joursVides(6, -20).map((d, i) => ({ ...d, activities: TRIP.days[i]?.activities || [] })) };
 
+// Un voyage passé, deux souvenirs : une photo libre, et une photo à soi.
+const SOUVENIR = (() => {
+  const t = JSON.parse(JSON.stringify(TERMINE));
+  const photo = 'data:image/svg+xml;base64,' + Buffer.from(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="#8B5E3C"/></svg>').toString('base64');
+  const fait = { category: 'visite', status: 'done', durationHours: 1, durationMinutes: 0, travelerIds: [], photoUrl: photo };
+  t.days[0].activities = [
+    { ...fait, id: 's1', title: 'Kunsthistorisches Museum', address: 'Burgring 5, Vienne',
+      photoCredit: 'Thomas Ledl · CC BY-SA 4.0', photoPage: 'https://commons.wikimedia.org/wiki/File:X.jpg' },
+    { ...fait, id: 's2', title: 'Pique-nique au Prater' },
+  ];
+  return t;
+})();
+
 // Deux activités calées à la même heure : le conflit doit se voir.
 const CONFLIT = { ...TRIP, days: [{
   id: 'd1', date: jour(0), startTime: '09:00', notes: '', activities: [
@@ -1498,6 +1512,35 @@ const PARCOURS = [
       t.verifier('le bilan s\'ouvre', await t.visible('.recap-hero, .trip-recap'));
       const txt = await t.texte();
       t.verifier('il chiffre quelque chose', /\d/.test(txt));
+    } },
+
+  // Le polaroid montrait la photo sans dire de qui elle est (audit A-102).
+  { groupe: 'Planning', nom: 'Le souvenir d’un voyage passé crédite sa photo', depart: SOUVENIR,
+    intention: "Rouvrir une journée d'un voyage terminé et savoir de qui est la photo.",
+    async faire(t) {
+      await t.ouvrirVoyage();
+      await t.onglet(/Planning/i);
+      await t.clic('.tl-day__open, .tl-day__header', { delai: 800 });
+      const fiches = t.p.locator('.activity-card--polaroid');
+      t.verifier('les deux souvenirs sont là', await fiches.count() === 2, String(await fiches.count()));
+      const credits = t.p.locator('.activity-card--polaroid .fiche-page__credit');
+      t.verifier('seule la photo libre porte un crédit', await credits.count() === 1, String(await credits.count()));
+      const dit = await credits.first().innerText().catch(() => '');
+      t.verifier('auteur et licence', dit === 'Photo : Thomas Ledl · CC BY-SA 4.0', dit);
+      const lien = await credits.locator('a').first().getAttribute('href').catch(() => null);
+      t.verifier('avec le lien vers la page de l’image', /commons\.wikimedia\.org/.test(lien || ''), lien);
+      // Blanc dans les deux thèmes, donc même encre dans les deux.
+      const encres = (theme) => t.p.evaluate((th) => {
+        const avant = document.documentElement.getAttribute('data-theme');
+        document.documentElement.setAttribute('data-theme', th);
+        const c = [...document.querySelectorAll('.activity-card--polaroid :is(.activity-card__title, .time-slot, .activity-card__duration, .activity-card__address, .fiche-page__credit)')]
+          .map(el => getComputedStyle(el).color).join(' ');
+        if (avant) document.documentElement.setAttribute('data-theme', avant);
+        else document.documentElement.removeAttribute('data-theme');
+        return c;
+      }, theme);
+      const [clair, sombre] = [await encres('light'), await encres('dark')];
+      t.verifier('lisible aussi en thème sombre', clair.length > 0 && clair === sombre, `${clair} / ${sombre}`);
     } },
 
   { groupe: 'Menu ⋯', nom: 'Paramètres du voyage', depart: 'voyage',

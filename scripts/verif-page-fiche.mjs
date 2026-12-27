@@ -69,7 +69,7 @@ console.log('\n5 · La page');
     title: 'Basilique Saint-Marc', category: 'visite', quartier: 'San Marco',
     description: 'Joyau byzantin aux célèbres mosaïques dorées.', notes: 'Y aller tôt',
     openingHours: 'Mo-Sa 09:30-17:15; Su 14:00-17:15', price: '3',
-    photoCredit: 'Zairon · CC BY-SA 4.0',
+    photoUrl: 'https://upload.wikimedia.org/x.jpg', photoCredit: 'Zairon · CC BY-SA 4.0',
   }, { libelle: 'Visite', prix: n => `${n} €` });
   v('surtitre : catégorie et quartier', p.surtitre === 'Visite · San Marco', p.surtitre);
   v('la présentation du lieu, et la note à part', p.presentation.startsWith('Joyau') && p.notes === 'Y aller tôt', J(p));
@@ -78,6 +78,7 @@ console.log('\n5 · La page');
   v('prix', p.prix === '3 €', p.prix);
   v('rien à savoir de plus : pas de « bon à savoir »', p.bon.length === 0, J(p.bon));
   v('le crédit de la photo', p.credit === 'Zairon · CC BY-SA 4.0');
+  v('photo retirée : plus de crédit orphelin', pageDeFiche({ title: 'X', photoCredit: 'Zairon' }).credit === '');
 }
 {
   const p = pageDeFiche({ title: 'Ca’ d’Oro alla Vedova', notes: 'Vu chez @bonjouravery : nero di seppia',

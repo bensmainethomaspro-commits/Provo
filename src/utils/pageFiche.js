@@ -178,6 +178,14 @@ function joursFermes(fermes) {
 }
 
 /**
+ * L'auteur et la licence de la photo, ou ''. À part de la page : le souvenir
+ * d'un voyage passé montre la photo sans être une page (audit A-102).
+ */
+export function creditPhoto(a) {
+  return a?.photoUrl ? String(a.photoCredit || '').trim() : '';
+}
+
+/**
  * Tout ce que la page montre sous le nom du lieu.
  *
  * @param {object} a la fiche
@@ -238,6 +246,6 @@ export function pageDeFiche(a, { libelle = '', prix = (n) => `${n} €`, quartie
     prix: prixDit,
     larges,
     bon,
-    credit: String(a.photoCredit || '').trim(),
+    credit: creditPhoto(a),
   };
 }
