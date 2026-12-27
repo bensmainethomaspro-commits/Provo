@@ -72,7 +72,11 @@ jobs:
 
   parcours:
     name: Parcours dans un vrai navigateur
-    runs-on: ubuntu-latest
+    # Figé, contrairement à `suites` : `ubuntu-latest` est passé à Ubuntu 26.04,
+    # que Playwright 1.56.1 ne connaît pas. L'installation de Chromium échouait
+    # et tous les parcours étaient sautés (audit A-103). À relever en même temps
+    # que la version de Playwright.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
