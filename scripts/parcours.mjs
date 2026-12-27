@@ -2221,7 +2221,7 @@ const PARCOURS = [
       id: `ph${i}`, title: `Idée illustrée ${i + 1}`, category: 'visite', status: 'todo',
       durationHours: 1, durationMinutes: 0, address: `Place ${i}, Vienne`, travelerIds: [],
       description: 'Un lieu de Vienne.', photoCredit: 'Auteur · CC BY-SA 4.0 · Wikimedia Commons',
-      photoUrl: `https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Lieu_${i}.jpg/960px-Lieu_${i}.jpg`,
+      photoUrl: `https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Lieu_${i}.jpg/960px-Lieu_${i}.jpg`,
     })) },
     reseau: { image: 'ok' },
     intention: "Parcourir ses idées sur la donnée mobile d'un séjour sans télécharger trente "

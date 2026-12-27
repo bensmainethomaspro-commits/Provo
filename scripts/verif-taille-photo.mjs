@@ -17,6 +17,11 @@ devient('un nom de fichier qui contient lui-même une largeur', `${W}/thumb/a/ab
 devient('un TIFF, rendu en JPEG', `${W}/thumb/a/ab/Plan.tif/lossy-page1-960px-Plan.tif.jpg`, `${W}/thumb/a/ab/Plan.tif/lossy-page1-250px-Plan.tif.jpg`);
 devient('les paramètres d’adresse restent', `${W}/thumb/a/ab/X.jpg/960px-X.jpg?utm_source=x`, `${W}/thumb/a/ab/X.jpg/250px-X.jpg?utm_source=x`);
 
+// L'hôte et la forme que l'API rend depuis la fin de 2026, copiés d'une vraie réponse.
+const T = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/%28Venice%29_Ca%27_Foscari.jpg';
+const Q = '?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail';
+devient('le nouvel hôte des vignettes', `${T}/960px-%28Venice%29_Ca%27_Foscari.jpg${Q}`, `${T}/250px-%28Venice%29_Ca%27_Foscari.jpg${Q}`);
+
 // Ce qu'on ne sait pas réduire passe tel quel.
 for (const [quoi, a] of [
   ['déjà petite', `${W}/thumb/a/ab/X.jpg/120px-X.jpg`],

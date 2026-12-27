@@ -118,7 +118,7 @@ self.addEventListener('fetch', (e) => {
 
   // Les photos des fiches : cache d'abord. L'adresse porte le fichier et sa
   // largeur, une copie gardée reste la bonne photo.
-  if (url.hostname === 'upload.wikimedia.org') {
+  if (url.hostname === 'upload.wikimedia.org' || url.hostname === 'thumb.wikimedia.org') {
     e.respondWith(photo(e));
     return;
   }

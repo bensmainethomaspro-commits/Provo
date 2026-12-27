@@ -8,11 +8,13 @@
  * Mais pas n'importe quelle largeur : depuis 2026, une adresse directe n'est
  * servie qu'aux tailles de sa liste (20, 40, 60, 120, 250, 330, 500, 960…),
  * et refusée sinon (https://www.mediawiki.org/wiki/Common_thumbnail_sizes).
+ * Les vignettes viennent de deux hôtes : `upload` pour les fiches d'avant,
+ * `thumb` pour ce que l'API rend aujourd'hui (relevé le 27 décembre 2026).
  * 250 est la première qui couvre 52 px sur un écran à trois points par pixel.
  */
 export const LARGEUR_VIGNETTE = 250;
 
-const VIGNETTE_WIKIMEDIA = /^(https:\/\/upload\.wikimedia\.org\/wikipedia\/[^?#]+\/thumb\/[^?#]+\/(?:[a-z0-9-]+?-)??)(\d+)(px-[^/?#]+)/i;
+const VIGNETTE_WIKIMEDIA = /^(https:\/\/(?:upload|thumb)\.wikimedia\.org\/wikipedia\/[^?#]+\/thumb\/[^?#]+\/(?:[a-z0-9-]+?-)??)(\d+)(px-[^/?#]+)/i;
 
 /**
  * L'adresse de la petite image. Rend l'adresse telle quelle quand on ne sait

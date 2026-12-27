@@ -350,8 +350,10 @@ export async function brancherReseau(page, base, plan = {}) {
     return route.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' },
       body: `<svg xmlns="http://www.w3.org/2000/svg" width="${l}" height="${Math.round(l * 2 / 3)}"><rect width="100%" height="100%" fill="#8B5E3C"/></svg>` });
   };
-  await page.route('**/upload.wikimedia.org/**', image);
-  await page.context().route('**/upload.wikimedia.org/**', image);
+  for (const hote of ['upload', 'thumb']) {
+    await page.route(`**/${hote}.wikimedia.org/**`, image);
+    await page.context().route(`**/${hote}.wikimedia.org/**`, image);
+  }
 
   // Les fonctions Edge passent toutes par le même hôte : on les distingue au
   // chemin, sinon un plan de panne sur l'une couperait l'autre.
