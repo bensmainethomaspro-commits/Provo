@@ -2,13 +2,15 @@
 //
 // Audit A-098 : la file du carnet n'espace pas ses demandes de point, et un
 // captcha ferme la porte 60 s (`pointGoogle`, extract-place). Le constat était
-// LU sur le code. Ce banc le mesure, en trois passes :
+// LU sur le code. Ce banc l'a mesuré le 27 décembre 2026 : aucun captcha, les
+// points se perdent à l'expiration des 6 s (`point-google muet`). Trois passes :
 //
 //   app      les 28 lieux d'un vrai carnet, par la vraie chaîne du téléphone
 //            (`lookupPlace`, puis la fonction EN LIGNE si la carte ouverte ne
 //            situe pas le nom), à la cadence de `ajouterLeCarnet` ;
 //   serveur  les mêmes 28 noms envoyés à la fonction en ligne sans pause ni
 //            passage par le téléphone : pire que ce que l'app sait faire ;
+//            Ces deux passes redemandent une fois, à la fin, les noms perdus ;
 //   google   la demande de `pointGoogle` seule, sous Deno et sans pause, depuis
 //            l'exécuteur : à la combientième arrive le captcha ?
 //
