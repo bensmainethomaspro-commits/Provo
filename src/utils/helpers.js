@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import { avantLeCaptcha, jetonOpaque, nomsConnus, normaliser } from '../../supabase/functions/_shared/lecture-lien.ts';
 import { avecDelai, DELAI_FETCH_MS, DELAI_FONCTION_MS } from './reseau';
+import { photoDuResume } from './photoWikimedia';
 
 // Server-side extractor (Supabase Edge Function "extract-place").
 // Resolves short links (TikTok / Google Maps) and returns structured place
@@ -651,7 +652,7 @@ async function reverseGeocode(lat, lon) {
   if (wikiKey) {
     try {
       const wRes = await avecDelai(`https://${wikiLang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiKey)}`);
-      if (wRes.ok) { const w = await wRes.json(); photoUrl = w.thumbnail?.source?.replace(/\/\d+px-/, '/600px-') || null; }
+      if (wRes.ok) { const w = await wRes.json(); photoUrl = photoDuResume(w); }
     } catch {}
   }
 
@@ -1090,7 +1091,7 @@ export async function fetchPlaceData(query, { lat = null, lon = null } = {}) {
       );
       if (wRes.ok) {
         const w = await wRes.json();
-        photoUrl = w.thumbnail?.source?.replace(/\/\d+px-/, '/600px-') || null;
+        photoUrl = photoDuResume(w);
       }
     } catch {}
   }

@@ -1,4 +1,5 @@
 import { usePiece } from '../hooks/usePiece';
+import { adresseServie } from '../utils/photoWikimedia';
 
 /**
  * Une image du voyage, qu'elle soit une adresse, une donnée en clair ou une
@@ -8,5 +9,5 @@ import { usePiece } from '../hooks/usePiece';
 export default function ImagePiece({ valeur, ...props }) {
   const src = usePiece(valeur);
   if (!src) return null;
-  return <img src={src} {...props} />;
+  return <img src={adresseServie(src)} {...props} />;
 }
