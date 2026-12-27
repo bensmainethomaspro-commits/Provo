@@ -74,7 +74,7 @@ if (passe === 'google') {
     ({ lookupPlace } = await import('../src/utils/enrich.js'));
   }
   const c = { telephone: 0, demandes: 0, points: 0, ressemble: 0, google: 0, unique: 0, aucun: 0, muet: 0, captcha: 0, saute: 0 };
-  const dates = [];
+  const dates = [], perdus = [];
   for (const nom of LIEUX) {
     if (lookupPlace && (await lookupPlace(nom, DESTINATION, ANCRE))?.lat) {
       c.telephone++; console.log(`  ${t()} · carte ouverte · ${nom}`); continue;
@@ -83,6 +83,7 @@ if (passe === 'google') {
     const r = await parLeServeur(nom);
     const g = r.trace.filter(x => x.startsWith('point-google'));
     if (r.ressemble) c.ressemble++; else if (r.point) c.points++;
+    if (!r.point || r.ressemble) perdus.push(nom);
     if (g.length) c.google++;
     for (const x of g) {
       if (/unique/.test(x)) c.unique++; else if (/aucun/.test(x)) c.aucun++; else if (/muet/.test(x)) c.muet++;
@@ -90,6 +91,14 @@ if (passe === 'google') {
     }
     console.log(`  ${t()} · serveur ${r.ressemble ? 'ressemble' : r.point ? 'POINT' : 'sans point'} · ${nom} · ${r.trace.join(', ')}`);
   }
+  // Redemandés une fois, le reste du carnet passé : combien reviennent ?
+  let revenus = 0;
+  for (const nom of perdus) {
+    const r = await parLeServeur(nom);
+    if (r.point && !r.ressemble) revenus++;
+    console.log(`  ${t()} · second essai ${r.point && !r.ressemble ? 'POINT' : 'sans point'} · ${nom} · ${r.trace.join(', ')}`);
+  }
+  console.log(`\nBILAN second essai (${passe}) : ${revenus} points retrouvés sur ${perdus.length} perdus`);
   const ecarts = dates.slice(1).map((d, i) => d - dates[i]).sort((a, b) => a - b);
   console.log(`\nBILAN ${passe} : ${LIEUX.length} lieux en ${t().trim()} · ${JSON.stringify(c)}`);
   if (ecarts.length) console.log(`Écart entre deux demandes au serveur : min ${ecarts[0]} ms, médiane ${ecarts[ecarts.length >> 1]} ms`);
