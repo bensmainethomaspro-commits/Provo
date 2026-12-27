@@ -23,7 +23,6 @@ import PiocheSheet from '../components/PiocheSheet';
 import { useSettings } from '../hooks/useSettings';
 import { useLocalNews } from '../hooks/useLocalNews';
 import TripSettingsSheet from '../components/TripSettingsSheet';
-import { completerLeCarnet } from '../utils/fileCarnet';
 import { budgetStats, repasEnAttente, destinationUtile, dateLocale, formatPrice, CATEGORIES, detectCountryTheme, haversineKm, premierLien, voyageSansVoyageur, enEuros, regrouperConflits, restaurerConflit, situerParLeServeur } from '../utils/helpers';
 import { loinDuVoyage } from '../utils/situer';
 import { useCurrencyRates } from '../hooks/useCurrencyRates';
@@ -389,10 +388,9 @@ export default function TripView({ tripId, onBack, lienAImporter, onLienConsomme
    * adresse, horaires, point, quartier — puis sa photo et deux phrases de
    * présentation quand la carte ouverte le relie à Wikidata (les monuments,
    * presque toujours ; les restaurants, presque jamais : `diag-carnet.mjs`).
-   * Rend la fiche telle qu'elle est après. `relance` : redemander au serveur un
-   * nom qu'il vient de ne pas situer (second essai d'un carnet).
+   * Rend la fiche telle qu'elle est après.
    */
-  const completerDepuisLaCarte = async (activity, activityId, location, { relance = false } = {}) => {
+  const completerDepuisLaCarte = async (activity, activityId, location) => {
     const complete = activity.address && activity.openingHours && activity.lat;
     const aVoir = resteAIllustrer(activity);
     let aJour = activity;
@@ -413,7 +411,7 @@ export default function TripView({ tripId, onBack, lienAImporter, onLienConsomme
       // voyage — un point lointain, c'est à la personne de le confirmer, et
       // l'écran d'ajout le lui montre.
       if (!found?.lat && !situee && anchor) {
-        const s = await situerParLeServeur(activity.title, trip?.destination || '', { memoire: !relance });
+        const s = await situerParLeServeur(activity.title, trip?.destination || '', { memoire: true });
         // … et jamais un lieu qui ne fait que ressembler (`ressemble`).
         if (s && !s.ressemble && loinDuVoyage(s, anchor) == null) found = { ...s, ...(found || {}), lat: s.lat, lon: s.lon };
       }
@@ -458,8 +456,8 @@ export default function TripView({ tripId, onBack, lienAImporter, onLienConsomme
    * présentation autour de son point, tout de suite plutôt qu'au prochain
    * passage de la fouille silencieuse.
    */
-  const situerPuisIllustrer = async (activity, activityId, location, options) => {
-    let aJour = await completerDepuisLaCarte(activity, activityId, location, options);
+  const situerPuisIllustrer = async (activity, activityId, location) => {
+    let aJour = await completerDepuisLaCarte(activity, activityId, location);
     const situee = (a) => Number.isFinite(a.lat) && Number.isFinite(a.lon);
     if (!situee(activity) && situee(aJour) && resteAIllustrer(aJour)) {
       aJour = await completerDepuisLaCarte(aJour, activityId, location);
@@ -482,11 +480,14 @@ export default function TripView({ tripId, onBack, lienAImporter, onLienConsomme
     // Un temps pour annuler — et pour que `tripRef` voie les nouvelles fiches —
     // avant la première recherche.
     fileDuCarnet.current = fileDuCarnet.current.then(() => new Promise(r => setTimeout(r, 1500)));
-    // Annulé entre-temps : rien à compléter. Hors ligne : la fouille
-    // silencieuse s'en chargera au retour du réseau.
-    const ficheDe = (id) => (navigator.onLine && tripRef.current?.reserve?.find(r => r.id === id)) || null;
-    fileDuCarnet.current = fileDuCarnet.current.then(() => completerLeCarnet(ajouts, ficheDe,
-      (fiche, id, relance) => situerPuisIllustrer(fiche, id, { type: 'reserve' }, { relance }))).catch(() => {});
+    for (const { a, id } of ajouts) {
+      fileDuCarnet.current = fileDuCarnet.current.then(async () => {
+        // Annulé entre-temps : rien à compléter. Hors ligne : la fouille
+        // silencieuse s'en chargera au retour du réseau.
+        if (!navigator.onLine || !tripRef.current?.reserve?.some(r => r.id === id)) return;
+        await situerPuisIllustrer(a, id, { type: 'reserve' });
+      }).catch(() => {});
+    }
   };
 
   const fouillerEnSilence = async () => {
